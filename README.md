@@ -49,6 +49,7 @@ figures/               slide-ready PNGs (200 dpi)
 results/               metric tables (CSV/Markdown)
 slides/                beamer slides (DEXPI theme); main.pdf is the compiled deck
 docs/talk_script.md    10-minute talk script with timing and likely Q&A (Traditional Chinese)
+docs/talk_script_bilingual.md  same script in Chinese and English
 notebooks/main.ipynb   original notebook, fixed
 ```
 
