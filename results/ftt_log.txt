@@ -1,0 +1,2 @@
+  FTT epoch  0 val_logloss=1.0999 (117s)
+  FTT epoch  1 val_logloss=1.0660 (121s)

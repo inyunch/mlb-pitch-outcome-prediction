@@ -1,0 +1,17 @@
+train 144311  val 25303  test 42037  games 2139
+Majority class               acc=0.3514 macroF1=0.1040 logloss=1.5416
+LogReg (count only)          acc=0.3483 macroF1=0.1809 logloss=1.4852
+Logistic regression          acc=0.5472 macroF1=0.4373 logloss=1.0878
+MLP (256-128)                acc=0.5690 macroF1=0.4724 logloss=1.0070
+XGBoost                      acc=0.5822 macroF1=0.4858 logloss=0.9788
+LightGBM                     acc=0.5816 macroF1=0.4856 logloss=0.9815
+ablation Context (count, game state) 0.359 0.1842
+ablation + Pitch physics 0.3696 0.2393
+ablation + Location 0.5822 0.486
+ablation + Sequence (all) 0.5816 0.4856
+ablation Location only 0.5494 0.4189
+                                      accuracy  macro_f1  log_loss
+split                                                             
+Future season (train 24-25, test 26)  0.580122  0.481258  0.993123
+Random games (main)                   0.581607  0.485557  0.981535
+Unseen pitchers (5-fold)              0.573978  0.469368  0.999688

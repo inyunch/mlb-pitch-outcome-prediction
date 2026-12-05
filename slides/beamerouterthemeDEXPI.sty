@@ -1,0 +1,44 @@
+% -----------------------------------------------------------------------------
+% DEXPI Beamer Theme
+% -----------------------------------------------------------------------------
+% Copyright (c) 2026 DEXPI e.V.
+%
+% This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+% International License (CC BY-SA 4.0).
+%
+% You are free to:
+%   - Share: copy and redistribute the material in any medium or format
+%   - Adapt: remix, transform, and build upon the material for any purpose
+%
+% Under the following terms:
+%   - Attribution: You must give appropriate credit to DEXPI e.V.,
+%     provide a link to the license, and indicate if changes were made.
+%   - ShareAlike: If you remix, transform, or build upon the material,
+%     you must distribute your contributions under the same license.
+%
+% Full license text:
+%   https://creativecommons.org/licenses/by-sa/4.0/
+%
+%  Author: Michael Wiedau
+% -----------------------------------------------------------------------------
+
+%--------------------------------------
+%  Outer Theme Settings
+%--------------------------------------
+% beamerouterthemeDEXPI.sty
+\ProvidesPackage{beamerouterthemeDEXPI}
+
+% Hintergrund definieren
+\usebackgroundtemplate{
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[dexpiLightBlue]
+      ([xshift=-4cm]current page.north east) --
+      (current page.north east) --
+      ([yshift=1cm]current page.south east) --
+      ([xshift=-6cm,yshift=1cm]current page.south east) --
+      cycle;
+  \end{tikzpicture}
+}
+
+% Footer removed
+\setbeamertemplate{footline}{}
