@@ -4,5 +4,12 @@
 \newcommand{\BestLL}{0.979}
 \newcommand{\UnseenFone}{0.469}
 \newcommand{\FutureFone}{0.481}
-\newcommand{\FTTline}{}
-\newcommand{\FTTframe}{}
+\newcommand{\FTTline}{FT-Transformer: 0.575 / 0.474 / 0.999.}
+\newcommand{\FTTframe}{\begin{frame}{FT-Transformer vs LightGBM}
+\centering\small\includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{fig12_ftt_vs_lgbm.png}
+\begin{block}{\FTTverdict}\FTTbody\end{block}\end{frame}}
+\newcommand{\FTTverdict}{Same errors, slightly worse: the trees' sharp splits fit the zone's box edge better}
+\newcommand{\FTTbody}{\begin{itemize}\item FT-T: accuracy 0.575, macro-F1 0.474, log loss 0.999 (LightGBM 0.582 / 0.486 / 0.982); 42$\times$ slower to train on CPU\item Largest gap ($-2$ pp) within $\pm$1 in of the zone edge and on swinging strikes: a smooth network blurs a hard boundary\item The two models agree on 83\% of pitches; averaging them does not help (macro-F1 0.483), so the remaining error is in the data, not the model class\end{itemize}}
+\newcommand{\FTTagree}{83\%}
+\newcommand{\FTTens}{0.483}
+\newcommand{\FTTensLL}{0.981}

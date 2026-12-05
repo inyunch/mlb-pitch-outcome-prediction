@@ -1,2 +1,13 @@
   FTT epoch  0 val_logloss=1.0999 (117s)
   FTT epoch  1 val_logloss=1.0660 (121s)
+  FTT epoch  2 val_logloss=1.0582 (117s)
+  FTT epoch  3 val_logloss=1.0378 (118s)
+  FTT epoch  4 val_logloss=1.0264 (115s)
+  FTT epoch  5 val_logloss=1.0243 (110s)
+  FTT epoch  6 val_logloss=1.0191 (107s)
+  FTT epoch  7 val_logloss=1.0092 (111s)
+  FTT epoch  8 val_logloss=1.0031 (110s)
+  FTT epoch  9 val_logloss=1.0049 (118s)
+  FTT epoch 10 val_logloss=1.0024 (111s)
+  FTT epoch 11 val_logloss=0.9984 (109s)
+{'accuracy': 0.5753, 'macro_f1': 0.4742, 'log_loss': 0.9994, 'f1_ball': np.float64(0.8199), 'f1_called_strike': np.float64(0.5863), 'f1_foul': np.float64(0.3545), 'f1_in_play': np.float64(0.4264), 'f1_swinging_strike': np.float64(0.1838), 'recall_ball': np.float64(0.9066), 'recall_called_strike': np.float64(0.649), 'recall_foul': np.float64(0.3241), 'recall_in_play': np.float64(0.4312), 'recall_swinging_strike': np.float64(0.1246), 'swing_vs_take_acc': 0.7747, 'ball_vs_cs_acc_given_take': 0.9388, 'contact_acc_given_swing': 0.5034, 'overall_acc': 0.5753, 'fit_s': 1370.0846}

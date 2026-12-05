@@ -74,10 +74,9 @@
         \end{block}
         \begin{block}{Protocol}
             \begin{itemize}
-                \item Split \textbf{by game} (80/20), early stopping on held-out games
-                \item All imputation fit on train only
+                \item Split \textbf{by game} (80/20); imputation fit on train only
                 \item Metrics: accuracy, \textbf{macro-F1}, \textbf{log loss}
-                \item Stress tests: unseen pitchers, future season (2026)
+                \item Stress tests: unseen pitchers, 2026 season
             \end{itemize}
         \end{block}
     \end{columns}
@@ -95,7 +94,7 @@
 
 %------------------------------------------------
 \begin{frame}{Results: Model Comparison}
-    \centering
+    \centering\small
     \includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{fig1_model_comparison.png}
     \vspace{0.2cm}
     \begin{block}{Trees win, but by a small margin over the MLP}
@@ -120,6 +119,7 @@
 
 %------------------------------------------------
 \begin{frame}{Why It Works (1): Feature-Group Ablation}
+    \small
     \begin{columns}[c,onlytextwidth]
         \column{0.6\textwidth}
         \includegraphics[width=\textwidth]{fig4_feature_ablation.png}
@@ -132,7 +132,7 @@
                 \item + previous pitch: no gain
             \end{itemize}
         \end{block}
-        \begin{block}{Why trees beat logistic regression}
+        \begin{block}{Why trees beat LogReg}
             The strike zone is a box: ``ball'' is an OR of four half-planes. Linear models cannot express it (macro-F1 0.44).
         \end{block}
     \end{columns}
@@ -201,7 +201,7 @@
 \begin{frame}{Conclusion and Future Work}
     \begin{block}{Takeaways}
         \begin{itemize}
-            \item Gradient-boosted trees are best (macro-F1 \BestFone, log loss \BestLL); FT-Transformer and MLP close but not better on this tabular data
+            \item Gradient-boosted trees are best (macro-F1 \BestFone, log loss \BestLL); FT-Transformer and MLP make the same mistakes and are slightly worse
             \item The \textbf{take} branch is learnable (94\%); remaining errors there sit on the zone edge where umpires disagree with themselves
             \item The \textbf{swing} branch is near the limit of what pitch data can explain
             \item Always check features for post-outcome information: the \texttt{sz\_top/sz\_bot} leak inflated accuracy from 58\% to 66\%
