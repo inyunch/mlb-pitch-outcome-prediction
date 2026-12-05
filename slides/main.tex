@@ -31,7 +31,7 @@
   dim/.style={opacity=0.25, text opacity=0.25},
 }
 % overlay helper: \alt-style dimming
-\tikzset{onslide/.code args={<#1>#2}{\only<#1>{\pgfkeysalso{#2}}}}
+\tikzset{onslide/.code args={<#1>#2}{\only<#1|handout:0>{\pgfkeysalso{#2}}}}
 
 \title{Predicting MLB Pitch Outcomes from Statcast Data}
 \subtitle{Why the umpire's call is easy to learn and the batter's swing is not}
@@ -187,13 +187,13 @@
       \draw[flow, onslide=<1-3>{dim}] (s) -- node[right, font=\scriptsize] {Stage 2b} (s2);
     \end{tikzpicture}
     \column{0.42\textwidth}
-    \only<1-3>{\centering
+    \only<1-3|handout:0>{\centering
       \begin{tikzpicture}[node distance=0.3cm]
         \node[box, minimum width=4cm] (a) {Stage 1: swing?};
         \node[good, minimum width=4cm, below=of a] (b) {Stage 2a: umpire};
         \node[bad, minimum width=4cm, below=of b] (c) {Stage 2b: batter};
       \end{tikzpicture}}
-    \only<4>{\includegraphics[width=\textwidth]{fig2_confusion_matrix.png}}
+    \only<4|handout:1>{\includegraphics[width=\textwidth]{fig2_confusion_matrix.png}}
   \end{columns}
 \end{frame}
 
@@ -238,13 +238,13 @@
     \column{0.55\textwidth}
     \includegraphics[width=\textwidth]{fig7_zone_edge_errors.png}
     \column{0.43\textwidth}
-    \only<1>{\centering
+    \only<1|handout:0>{\centering
       \begin{tikzpicture}[node distance=0.3cm]
         \node[bad, minimum width=4cm] (a) {Errors: $\pm$2 in of edge};
         \node[bad, minimum width=4cm, below=of a] (b) {Umpire: 34--61\% strikes};
         \node[good, minimum width=4cm, below=of b] (c) {Model $\approx$ floor};
       \end{tikzpicture}}
-    \only<2>{\includegraphics[width=\textwidth]{fig10_location_accuracy.png}}
+    \only<2|handout:1>{\includegraphics[width=\textwidth]{fig10_location_accuracy.png}}
   \end{columns}
 \end{frame}
 

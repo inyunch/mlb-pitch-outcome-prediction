@@ -1,0 +1,318 @@
+% -----------------------------------------------------------------------------
+% CSE847 Project Presentation - Predicting MLB Pitch Outcomes
+% Theme: DEXPI beamer theme (CC BY-SA 4.0, Michael Wiedau / DEXPI e.V.)
+% Figures are produced by scripts/analyze.py into ../figures/
+% -----------------------------------------------------------------------------
+\documentclass[handout,aspectratio=169,xcolor=dvipsnames]{beamer}
+\usetheme{DEXPI}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds}
+\graphicspath{{../figures/}}
+\input{numbers.tex}
+
+\definecolor{cBall}{HTML}{257DE0}
+\definecolor{cCS}{HTML}{F47230}
+\definecolor{cFoul}{HTML}{00B894}
+\definecolor{cPlay}{HTML}{F2A600}
+\definecolor{cWhiff}{HTML}{EE7FAC}
+\definecolor{cGray}{HTML}{8A8A8A}
+
+\tikzset{
+  box/.style={draw=dexpiBlue, fill=dexpiBlueLight, rounded corners=3pt, align=center,
+              font=\small, text=dexpiBlueDark, inner sep=5pt, minimum height=1.1cm},
+  hot/.style={box, fill=dexpiBlue, text=white},
+  bad/.style={box, draw=dexpiRedDark, fill=dexpiRedLight, text=dexpiRedDark},
+  good/.style={box, draw=dexpiGreenDark, fill=dexpiGreenLight, text=dexpiGreenDark},
+  flow/.style={-{Stealth[length=7pt]}, line width=1.4pt, draw=dexpiBlue},
+  leaf/.style={rounded corners=3pt, align=center, font=\small\bfseries, text=white, inner sep=5pt, minimum width=2.3cm, minimum height=0.9cm},
+  dim/.style={opacity=0.25, text opacity=0.25},
+}
+% overlay helper: \alt-style dimming
+\tikzset{onslide/.code args={<#1>#2}{\only<#1|handout:0>{\pgfkeysalso{#2}}}}
+
+\title{Predicting MLB Pitch Outcomes from Statcast Data}
+\subtitle{Why the umpire's call is easy to learn and the batter's swing is not}
+\author{Wei-Chieh Tseng, Cheng-Lun Lee, Yun Chen}
+\institute{CSE847 Machine Learning, Final Project}
+\date{December 2026}
+
+\begin{document}
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+%================================================================ 2. PROBLEM
+\begin{frame}{The Problem: Five Ways a Pitch Can End}
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm and 0.5cm]
+    \node[hot, minimum width=3.2cm] (pitch) at (0,0) {Pitch reaches the plate\\[-1pt]\scriptsize count, physics, location, previous pitch};
+    \node[box, minimum width=3cm] (take) at (-4.55,-1.9) {Batter \textbf{takes}\\[-1pt]\scriptsize (no swing)};
+    \node[box, minimum width=3cm] (swing) at (3.5,-1.9) {Batter \textbf{swings}};
+    \draw[flow] (pitch) -- (take);
+    \draw[flow] (pitch) -- (swing);
+    \node[leaf, fill=cBall] (ball) at (-5.9,-3.8) {Ball\\[-2pt]\scriptsize 35\%};
+    \node[leaf, fill=cCS] (cs) at (-3.2,-3.8) {Called strike\\[-2pt]\scriptsize 16\%};
+    \node[leaf, fill=cFoul] (foul) at (0.9,-3.8) {Foul\\[-2pt]\scriptsize 18\%};
+    \node[leaf, fill=cPlay] (play) at (3.5,-3.8) {In play\\[-2pt]\scriptsize 17\%};
+    \node[leaf, fill=cWhiff] (whiff) at (6.1,-3.8) {Swinging strike\\[-2pt]\scriptsize 13\%};
+    \foreach \a/\b in {take/ball,take/cs,swing/foul,swing/play,swing/whiff} \draw[flow, line width=1pt] (\a) -- (\b);
+    \node[font=\small, text=dexpiBlue, align=left, anchor=north west] at (-7.3,1.2)
+      {\textbf{Data}: MLB Statcast\\212k pitches $\cdot$ 2,139 games\\26 starters $\cdot$ 2024--2026};
+    \uncover<2->{\node[bad, font=\small, anchor=north east, minimum height=0.8cm] at (7.5,1.2)
+      {Hidden: batter's\\decision \& timing};}
+  \end{tikzpicture}
+  \vspace{0.2cm}
+
+  \small Metrics: accuracy $\cdot$ \textbf{macro-F1} $\cdot$ \textbf{log loss}
+\end{frame}
+
+%================================================================ 3. PIPELINE
+\begin{frame}{Our Pipeline, Step by Step}
+  \centering
+  \begin{tikzpicture}[node distance=0.45cm]
+    \node[box, minimum width=1.85cm] (s1) {\textbf{1. Data}\\[-1pt]\scriptsize Statcast\\[-3pt]\scriptsize 212k pitches};
+    \node[box, minimum width=1.85cm, right=of s1, onslide=<1>{dim}] (s2) {\textbf{2. Clean}\\[-1pt]\scriptsize fix NaN bug,\\[-3pt]\scriptsize label encoding};
+    \node[box, minimum width=1.85cm, right=of s2, onslide=<1-2>{dim}] (s3) {\textbf{3. Split}\\[-1pt]\scriptsize \textbf{by game}\\[-3pt]\scriptsize 80 / 20};
+    \node[box, minimum width=1.85cm, right=of s3, onslide=<1-3>{dim}] (s4) {\textbf{4. Features}\\[-1pt]\scriptsize fit on train\\[-3pt]\scriptsize only};
+    \node[box, minimum width=1.85cm, right=of s4, onslide=<1-4>{dim}] (s5) {\textbf{5. Models}\\[-1pt]\scriptsize 6 models};
+    \node[box, minimum width=1.85cm, right=of s5, onslide=<1-5>{dim}] (s6) {\textbf{6. Analyse}\\[-1pt]\scriptsize why it works,\\[-3pt]\scriptsize when it fails};
+    \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6} \draw[flow] (\a) -- (\b);
+
+    % detail panels under each step
+    \node[font=\scriptsize, text=dexpiBlueDark, align=left, below=0.35cm of s2, text width=1.9cm, onslide=<1>{dim}]
+      {NaN fix\\no leakage};
+    \node[font=\scriptsize, text=dexpiBlueDark, align=left, below=0.35cm of s3, text width=1.9cm, onslide=<1-2>{dim}]
+      {no shared games};
+    \node[font=\scriptsize, text=dexpiBlueDark, align=left, below=0.35cm of s4, text width=1.9cm, onslide=<1-3>{dim}]
+      {context\\physics\\\textbf{location}\\sequence};
+    \node[font=\scriptsize, text=dexpiBlueDark, align=left, below=0.35cm of s5, text width=1.9cm, onslide=<1-4>{dim}]
+      {baselines\\trees\\neural nets};
+    \node[font=\scriptsize, text=dexpiBlueDark, align=left, below=0.35cm of s6, text width=1.9cm, onslide=<1-5>{dim}]
+      {SHAP\\error slices\\stress tests};
+  \end{tikzpicture}
+\end{frame}
+
+%================================================================ 4. KEY FEATURE
+\begin{frame}{Key Feature: Signed Distance to the Strike-Zone Edge}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.5\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.5]
+      % catcher's view; zone 17in wide (+ball radius), height = batter's zone
+      \fill[dexpiBlueLight] (-0.83,1.6) rectangle (0.83,3.4);
+      \draw[dexpiBlue, line width=1.6pt] (-0.83,1.6) rectangle (0.83,3.4);
+      \node[font=\scriptsize, text=dexpiBlue] at (0,3.6) {batter's zone (median of training pitches)};
+      % home plate
+      \fill[gray!40] (-0.71,0.6) -- (0.71,0.6) -- (0.71,0.75) -- (0,0.95) -- (-0.71,0.75) -- cycle;
+      % pitch A inside
+      \fill[cCS] (0.2,2.6) circle (0.12);
+      \draw[-{Stealth}, cCS, line width=1.2pt] (0.2,2.6) -- (0.83,2.6);
+      \node[font=\scriptsize, text=cCS, anchor=south] at (0.5,2.65) {$d<0$};
+      % pitch B outside
+      \fill[cBall] (1.35,1.2) circle (0.12);
+      \draw[-{Stealth}, cBall, line width=1.2pt] (1.35,1.2) -- (0.83,1.6);
+      \node[font=\scriptsize, text=cBall, anchor=west] at (1.4,1.35) {$d>0$};
+      % edge band
+      \uncover<2->{\draw[cWhiff, line width=5pt, opacity=0.45] (-0.83,1.6) rectangle (0.83,3.4);
+      \node[font=\scriptsize\bfseries, text=dexpiRedDark, anchor=west] at (0.95,3.2) {$|d|<2$ in:};
+      \node[font=\scriptsize, text=dexpiRedDark, anchor=west] at (0.95,2.95) {umpires disagree};}
+    \end{tikzpicture}
+    \column{0.47\textwidth}
+    \begin{tikzpicture}[node distance=0.35cm]
+      \node[box, minimum width=4.6cm] (a) {\textbf{1.} Batter's zone};
+      \node[box, minimum width=4.6cm, below=of a] (b) {\textbf{2.} Distance to nearest edge};
+      \node[box, minimum width=4.6cm, below=of b] (c) {\textbf{3.} Sign: $-$ inside, $+$ outside};
+      \draw[flow] (a)--(b); \draw[flow] (b)--(c);
+      \uncover<2->{\node[hot, minimum width=4.6cm, below=0.6cm of c] (d) {\#1 SHAP feature};
+      \draw[flow] (c)--(d);}
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+%================================================================ 5. LEAK
+\begin{frame}{A Pitfall We Found: the Zone Columns Leaked the Label}
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm and 0.6cm]
+    \node[box, minimum width=3.1cm] (raw) {Per-pitch zone\\\texttt{sz\_top}, \texttt{sz\_bot}};
+    \node[bad, minimum width=3.1cm, right=of raw, onslide=<1>{dim}] (def) {Batter swings\\$\Rightarrow$ \textbf{default value}};
+    \node[bad, minimum width=3.1cm, right=of def, onslide=<1>{dim}] (leak) {Predicts swing:\\\textbf{97\%}};
+    \draw[flow, onslide=<1>{dim}] (raw) -- (def);
+    \draw[flow, onslide=<1>{dim}] (def) -- (leak);
+
+    \node[box, minimum width=3.1cm, below=1.0cm of raw, onslide=<1-2>{dim}] (y26) {2026: zone from\\batter height};
+    \node[bad, minimum width=3.1cm, right=of y26, onslide=<1-2>{dim}] (gone) {Leak disappears};
+    \node[bad, minimum width=3.1cm, right=of gone, onslide=<1-2>{dim}] (drop) {Accuracy\\\textbf{66\% $\to$ 49\%}};
+    \draw[flow, onslide=<1-2>{dim}] (y26) -- (gone);
+    \draw[flow, onslide=<1-2>{dim}] (gone) -- (drop);
+
+    \node[good, minimum width=8cm, below=1.0cm of gone, onslide=<1-3>{dim}] (fix)
+      {\textbf{Fix}: batter's median zone (train) $\Rightarrow$ 74\% in every season};
+    \draw[flow, dexpiGreenDark, onslide=<1-3>{dim}] (gone.south) -- (fix.north);
+  \end{tikzpicture}
+\end{frame}
+
+%================================================================ 6. RESULTS
+\begin{frame}{Results: Model Comparison}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{fig1_model_comparison.png}
+  \vspace{0.1cm}
+
+  \begin{tikzpicture}
+    \node[box, minimum height=0.8cm] (a) {Majority\\[-2pt]\scriptsize F1 0.10};
+    \node[box, minimum height=0.8cm, right=0.5cm of a] (b) {LogReg\\[-2pt]\scriptsize F1 0.44};
+    \node[box, minimum height=0.8cm, right=0.5cm of b] (c) {MLP / FT-T\\[-2pt]\scriptsize F1 0.47};
+    \node[hot, minimum height=0.8cm, right=0.5cm of c] (d) {Trees\\[-2pt]\scriptsize F1 0.49};
+    \draw[flow] (a)--(b); \draw[flow] (b)--(c); \draw[flow] (c)--(d);
+    \node[font=\small\bfseries, text=dexpiBlueDark, right=0.4cm of d] {Why?};
+  \end{tikzpicture}
+\end{frame}
+
+%================================================================ 7. ERROR TREE
+\begin{frame}{Where Is the Error? Split the Problem in Two}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.56\textwidth}
+    \centering
+    \begin{tikzpicture}[font=\small]
+      \node[hot, minimum width=2.6cm] (p) at (0,0) {All pitches\\[-2pt]\scriptsize accuracy 58\%};
+      \node[box, minimum width=2.6cm, onslide=<1>{dim}] (t) at (-2.3,-2.2) {Take};
+      \node[box, minimum width=2.6cm, onslide=<1>{dim}] (s) at (2.3,-2.2) {Swing};
+      \draw[flow, onslide=<1>{dim}] (p) -- node[midway, left=4pt, font=\scriptsize\bfseries, text=dexpiBlueDark] {Stage 1: 78\%} (t);
+      \draw[flow, onslide=<1>{dim}] (p) -- (s);
+      \node[good, minimum width=2.8cm, onslide=<1-2>{dim}] (t2) at (-2.3,-4.4) {Ball vs called strike\\\textbf{94\%}\\[-2pt]\scriptsize (baseline 68\%)};
+      \node[bad, minimum width=2.8cm, onslide=<1-3>{dim}] (s2) at (2.3,-4.4) {Foul / in play / whiff\\\textbf{51\%}\\[-2pt]\scriptsize (baseline 38\%)};
+      \draw[flow, onslide=<1-2>{dim}] (t) -- node[left, font=\scriptsize] {Stage 2a} (t2);
+      \draw[flow, onslide=<1-3>{dim}] (s) -- node[right, font=\scriptsize] {Stage 2b} (s2);
+    \end{tikzpicture}
+    \column{0.42\textwidth}
+    \only<1-3|handout:0>{\centering
+      \begin{tikzpicture}[node distance=0.3cm]
+        \node[box, minimum width=4cm] (a) {Stage 1: swing?};
+        \node[good, minimum width=4cm, below=of a] (b) {Stage 2a: umpire};
+        \node[bad, minimum width=4cm, below=of b] (c) {Stage 2b: batter};
+      \end{tikzpicture}}
+    \only<4|handout:1>{\includegraphics[width=\textwidth]{fig2_confusion_matrix.png}}
+  \end{columns}
+\end{frame}
+
+%================================================================ 8. ABLATION
+\begin{frame}{Why It Works (1): Add One Feature Group at a Time}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.62\textwidth}
+    \includegraphics[width=\textwidth]{fig4_feature_ablation.png}
+    \column{0.36\textwidth}
+    \centering
+    \begin{tikzpicture}[font=\small, every node/.style={anchor=west}]
+      \foreach \y/\lab/\v/\w/\st in {0/Context/0.18/1.08/box, -1.1/+ Physics/0.24/1.44/box, -2.2/+ Location/0.49/2.94/hot, -3.3/+ Sequence/0.49/2.94/box} {
+        \node[text=dexpiBlueDark] at (0,\y) {\lab};
+        \fill[\ifx\st\relax dexpiBlueLight\else dexpiBlue!60\fi] (0,\y-0.45) rectangle ++(\w,0.22);
+        \node[font=\scriptsize\bfseries, text=dexpiBlueDark] at (\w+0.05,\y-0.34) {\v};
+      }
+      \node[font=\small\bfseries, text=dexpiRedDark] at (0,-4.2) {Location $\times$2};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+%================================================================ 9. SHAP
+\begin{frame}{Why It Works (2): What the Model Looks At (SHAP)}
+  \centering
+  \includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{fig5_shap_per_class.png}
+  \vspace{0.1cm}
+
+  \begin{tikzpicture}
+    \node[leaf, fill=cBall, minimum width=2.4cm] (a) {Ball};
+    \node[leaf, fill=cCS, minimum width=2.4cm, right=0.25cm of a] (b) {Called strike};
+    \node[leaf, fill=cFoul, minimum width=2.4cm, right=0.25cm of b] (c) {Foul};
+    \node[leaf, fill=cPlay, minimum width=2.4cm, right=0.25cm of c] (d) {In play};
+    \node[leaf, fill=cWhiff, minimum width=2.4cm, right=0.25cm of d] (e) {Swinging strike};
+    \node[draw=dexpiBlue, line width=1.2pt, rounded corners, fit=(a)(d), inner sep=3pt, label={[font=\scriptsize\bfseries, text=dexpiBlue]below:\#1 feature = distance to zone edge}] {};
+    \node[draw=dexpiRedDark, line width=1.2pt, rounded corners, fit=(e), inner sep=3pt, label={[font=\scriptsize\bfseries, text=dexpiRedDark]below:\#1 = pitch type}] {};
+  \end{tikzpicture}
+\end{frame}
+
+%================================================================ 10. ZONE EDGE
+\begin{frame}{When It Fails (1): the Edge of the Zone}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.55\textwidth}
+    \includegraphics[width=\textwidth]{fig7_zone_edge_errors.png}
+    \column{0.43\textwidth}
+    \only<1|handout:0>{\centering
+      \begin{tikzpicture}[node distance=0.3cm]
+        \node[bad, minimum width=4cm] (a) {Errors: $\pm$2 in of edge};
+        \node[bad, minimum width=4cm, below=of a] (b) {Umpire: 34--61\% strikes};
+        \node[good, minimum width=4cm, below=of b] (c) {Model $\approx$ floor};
+      \end{tikzpicture}}
+    \only<2|handout:1>{\includegraphics[width=\textwidth]{fig10_location_accuracy.png}}
+  \end{columns}
+\end{frame}
+
+%================================================================ 11. COUNT
+\begin{frame}{When It Fails (2): Count and Pitch Type}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.4\textwidth}
+    \centering\includegraphics[width=\textwidth,height=0.6\textheight,keepaspectratio]{fig8_count_slices.png}
+    \column{0.58\textwidth}
+    \includegraphics[width=\textwidth,height=0.48\textheight,keepaspectratio]{fig9_pitch_type_slices.png}
+    \begin{tikzpicture}[font=\small]
+      \node[good, minimum width=2.6cm, minimum height=0.8cm] (e) {3--0: \textbf{86\%}};
+      \node[bad, minimum width=2.6cm, minimum height=0.8cm, right=0.3cm of e] (h) {3--2, 2--1: \textbf{50\%}};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+%================================================================ 12. FTT
+\begin{frame}{FT-Transformer vs LightGBM}
+  \centering
+  \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{fig12_ftt_vs_lgbm.png}
+  \vspace{0.1cm}
+
+  \begin{tikzpicture}[font=\small]
+    \node[box, minimum width=3.6cm] (a) {F1 0.474 vs 0.486\\[-2pt]\scriptsize 42$\times$ slower};
+    \node[box, minimum width=3.6cm, right=0.35cm of a] (b) {Agree on \textbf{83\%}};
+    \node[bad, minimum width=3.6cm, right=0.35cm of b] (c) {Worst at zone edge};
+  \end{tikzpicture}
+\end{frame}
+
+%================================================================ 13. GENERALISE
+\begin{frame}{Does It Generalise? Three Ways to Split}
+  \centering
+  \begin{tikzpicture}[font=\small]
+    \tikzset{tr/.style={fill=dexpiBlue!70, draw=white}, te/.style={fill=cCS, draw=white}}
+    % row 1 random games
+    \node[anchor=east, text=dexpiBlueDark, align=right] at (-0.2,0) {\textbf{Random games}\\[-2pt]\scriptsize main result};
+    \foreach \i in {0,...,9} {\ifnum\i=3 \fill[te] (\i*0.8,-0.3) rectangle ++(0.75,0.6); \else\ifnum\i=7 \fill[te] (\i*0.8,-0.3) rectangle ++(0.75,0.6); \else \fill[tr] (\i*0.8,-0.3) rectangle ++(0.75,0.6);\fi\fi}
+    \node[anchor=west, text=dexpiBlueDark] at (8.3,0) {F1 \textbf{0.486}};
+    % row 2 unseen pitchers
+    \uncover<2->{
+    \node[anchor=east, text=dexpiBlueDark, align=right] at (-0.2,-1.3) {\textbf{Unseen pitchers}\\[-2pt]\scriptsize 5-fold by pitcher};
+    \foreach \i in {0,...,9} {\ifnum\i<2 \fill[te] (\i*0.8,-1.6) rectangle ++(0.75,0.6); \else \fill[tr] (\i*0.8,-1.6) rectangle ++(0.75,0.6);\fi}
+    \node[anchor=west, text=dexpiBlueDark] at (8.3,-1.3) {F1 \textbf{0.469}};}
+    % row 3 future
+    \uncover<3->{
+    \node[anchor=east, text=dexpiBlueDark, align=right] at (-0.2,-2.6) {\textbf{Future season}\\[-2pt]\scriptsize train 2024--25, test 2026};
+    \fill[tr] (0,-2.9) rectangle ++(5.35,0.6); \fill[te] (5.4,-2.9) rectangle ++(2.55,0.6);
+    \node[font=\scriptsize, text=white] at (2.7,-2.6) {2024 + 2025}; \node[font=\scriptsize, text=white] at (6.7,-2.6) {2026};
+    \node[anchor=west, text=dexpiBlueDark] at (8.3,-2.6) {F1 \textbf{0.481}};}
+    \fill[tr] (0,-3.7) rectangle ++(0.3,0.25); \node[anchor=west, font=\scriptsize] at (0.35,-3.58) {train};
+    \fill[te] (1.4,-3.7) rectangle ++(0.3,0.25); \node[anchor=west, font=\scriptsize] at (1.75,-3.58) {test};
+  \end{tikzpicture}
+  \vspace{0.2cm}
+
+  \uncover<3->{\large\textbf{Learns the pitch, not the pitcher}}
+\end{frame}
+
+%================================================================ 14. CONCLUSION
+\begin{frame}{Conclusion and Future Work}
+  \centering
+  \begin{tikzpicture}[font=\large]
+    \node[good, text width=3.9cm, minimum height=1.6cm] (a) {\textbf{Trees win, narrowly}\\[2pt]macro-F1 0.49};
+    \node[good, text width=3.9cm, minimum height=1.6cm, right=0.4cm of a] (b) {\textbf{Takes: solved}\\[2pt]94\%};
+    \node[bad, text width=3.9cm, minimum height=1.6cm, right=0.4cm of b] (c) {\textbf{Swings: not}\\[2pt]51\%};
+    \node[bad, text width=13cm, minimum height=0.8cm, below=0.4cm of b] (d) {\textbf{Lesson:} check features for leakage};
+    \node[box, text width=13cm, minimum height=0.8cm, below=0.3cm of d] (e) {\textbf{Next:} batter tendencies $\cdot$ at-bat sequence $\cdot$ umpire ID};
+  \end{tikzpicture}
+\end{frame}
+
+\end{document}
