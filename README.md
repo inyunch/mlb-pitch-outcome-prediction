@@ -47,7 +47,7 @@ scripts/run_ftt.py           FT-Transformer on the same split
 scripts/analyze.py           confusion matrix, SHAP, error slices, all figures
 figures/               slide-ready PNGs (200 dpi)
 results/               metric tables (CSV/Markdown)
-slides/                beamer slides (DEXPI theme, TikZ diagrams); main.pdf is the deck with step-by-step reveals (present this), handout.pdf the same 14 slides without reveals (upload this), main_v1_text.tex the earlier text-heavy version
+slides/                beamer slides (DEXPI theme, TikZ diagrams); main.pdf is the 10-slide deck, main_v1_text.tex an earlier text-heavy version
 docs/talk_script_bilingual.md  10-minute talk script in Chinese and English, with click cues and Q&A
 notebooks/main.ipynb   original notebook, fixed
 ```
